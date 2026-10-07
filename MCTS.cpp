@@ -4,6 +4,7 @@
 #include <chrono>
 #define BOARD_SIZE 15
 
+// draw:    -2
 // not win: -1
 // player:   0
 // bot:      1
@@ -14,8 +15,10 @@ std::mt19937 rng(std::chrono::steady_clock::now().time_since_epoch().count());
 int8_t board[BOARD_SIZE + 1][BOARD_SIZE + 1];
 char player_char = 'X';
 char bot_char = 'O';
+int8_t first_play = 0;
+int8_t moveCount = 0;
 
-int8_t isEndGame();
+int8_t isEndGame(int8_t lastmove_x, int8_t lastmove_y);
 void pre_process();
 void print_board();
 int32_t rnd(int32_t l, int32_t r);
@@ -33,15 +36,28 @@ int main(){
         player_char = 'O';
         bot_char = 'X';
     }
+    printf("\f");
 
-    board[1][2] = 1;
-    board[2][3] = 1;
-    board[3][4] = 1;
-    board[4][5] = 1;
-    board[5][6] = 1;
+    printf("Ai là người đi trước?\n1.Bạn\n2.Bot\nNhập lựa chọn: ");
+    scanf("%d", &choose);
+    if(choose == 2){
+        first_play = 1;
+    }
+    printf("\f");
     
-    print_board();
-    printf("%d", isWin(3, 4));
+    int8_t state = -1;
+    while(state == -1){
+        int x = 0, y = 0;
+        printf("Nhập x y: ");
+        scanf("%d %d", &x, &y);
+        printf("\f");
+
+        if(board[x][y] != 2) continue;
+        board[x][y] = abs(first_play - moveCount%2);
+        moveCount++;
+        state = isEndGame(x, y);
+        print_board();
+    }
     
     return 0;
 }
@@ -50,58 +66,81 @@ int32_t rnd(int32_t l, int32_t r){
     return std::uniform_int_distribution<int32_t>(l, r)(rng);
 }
 
-int8_t iden(int row, int col){
-    if(board[row][col] == 2) return 0;
-    else if(board[row][col] == 1) return 1;
-    else return -1;
-}
-
 bool isWin(int row, int col){
-    // isWin becomes true when 5 consecutive blocks in a straight line sum up to 5.
-    if(row - 2 >= 1 && row + 2 <= BOARD_SIZE){
-        int8_t sieve = iden(row-2, col) + iden(row-1, col) + iden(row, col)
-         + iden(row+1, col) + iden(row+2, col);
-        if(sieve == 5 || sieve == -5) return 1;
-    }
+    /*
+        2   1   4
+          \ | /
+        3 - O - 3  
+          / | \
+        4   1   2 
+    */
+    if(board[row][col] == 2) return 0;
+    int r = row, c = col;
 
-    if(row - 2 >= 1 && col - 2 >= 1 && row + 2 <= BOARD_SIZE && col + 2 <= BOARD_SIZE){
-        int8_t sieve = iden(row-2, col-2) + iden(row-1, col-1) + iden(row, col)
-         + iden(row+1, col+1) + iden(row+2, col+2);
-        if(sieve == 5 || sieve == -5) return 1;
+    // Vertical line
+    int8_t p1 = 0;
+    r = row - 1; 
+    while(r >= 1 && board[r][c] == board[row][col]){
+        p1++;
+        r--;
     }
+    r = row + 1;
+    while(r  <= BOARD_SIZE && board[r][c] == board[row][col]){
+        p1++;
+        r++;
+    }
+    if(p1 + 1 >= 5) return 1;
 
-    if(col - 2 >= 1 && col + 2 <= BOARD_SIZE){
-        int8_t sieve = iden(row, col-2) + iden(row, col-1) + iden(row, col)
-         + iden(row, col+1) + iden(row+2, col+2);
-        if(sieve == 5 || sieve == -5) return 1;
+    // Top left - Bottom right
+    int8_t p2 = 0;
+    r = row - 1; c = col - 1;
+    while(r >= 1 && c >= 1 && board[r][c] == board[row][col]){
+        p2++;
+        r--; c--;
     }
+    r = row + 1; c = col + 1;
+    while(r  <= BOARD_SIZE && c <= BOARD_SIZE && board[r][c] == board[row][col]){
+        p2++;
+        r++; c++;
+    }
+    if(p2 + 1 >= 5) return 1;
 
-    if(row - 2 >= 1 && col - 2 >= 1 && row + 2 <= BOARD_SIZE && col + 2 <= BOARD_SIZE){
-        int8_t sieve = iden(row-2, col+2) + iden(row-1, col+1) + iden(row, col)
-         + iden(row+1, col-1) + iden(row+2, col-2);
-        if(sieve == 5 || sieve == -5) return 1;
+    // Horizontal line
+    int8_t p3 = 0;
+    c = col - 1; r = row;
+    while(c >= 1 && board[r][c] == board[row][col]){
+        p3++;
+        c--;
     }
+    c = col + 1;
+    while(c  <= BOARD_SIZE && board[r][c] == board[row][col]){
+        p3++;
+        c++;
+    }
+    if(p3 + 1 >=5) return 1;
+
+    // Top right - Bottom left 
+    int8_t p4 = 0;
+    r = row - 1; c = col + 1;
+    while(r >= 1 && c <= BOARD_SIZE && board[r][c] == board[row][col]){
+        p4++;
+        r--; c++;
+    }
+    r = row + 1; c = col - 1;
+    while(r  <= BOARD_SIZE && c >= 1 && board[r][c] == board[row][col]){
+        p4++;
+        r++; c--;
+    }
+    if(p4 + 1 >=5) return 1;
 
     return 0;
 }
 
-int8_t isEndGame(){
+int8_t isEndGame(int8_t lastmove_x, int8_t lastmove_y){
     //if board is full
-    bool isfull = true;
-    for(int i = 1; i <= BOARD_SIZE; i++)
-        for(int j = 1; j <= BOARD_SIZE; j++){
-            if(board[i][j] == 0){
-                isfull = false;
-                break;
-            }
-        }
-    if(isfull == true) return -1;
+    if(moveCount >= 225) return -2;
 
-    for(int i = 1; i <= BOARD_SIZE; i++){
-        for(int j = 1; j <= BOARD_SIZE; j++){
-            if(isWin(i, j)) return board[i][j];
-        }
-    }
+    if(isWin(lastmove_x, lastmove_y)) return board[lastmove_x][lastmove_y];
     return -1;
 }
 
