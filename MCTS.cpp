@@ -11,7 +11,30 @@
 // bot:      1
 // empty:    2
 
-#pragma region MCTS_area
+#pragma region struct_area
+class MoveList{
+public: //Cần bổ sung PossibleMove
+    int16_t moves[BOARD_SIZE * BOARD_SIZE + 2];
+    int16_t idx[BOARD_SIZE * BOARD_SIZE + 2];
+    int16_t sz = 0;
+
+    int16_t hashBoard(int16_t x, int16_t y){
+        return (x-1)*BOARD_SIZE+y;
+    }
+
+    void insert(int16_t x, int16_t y){
+
+    }
+
+    MoveList(){
+        for(int i = 1; i <= BOARD_SIZE; i++){
+            for(int j = 1; j <= BOARD_SIZE; j++) if(board[i][j] != 2){
+                
+            }
+        }
+    }
+};
+
 struct Node{
     int parent_idx = -1;
     int first_child_idx = -1;
@@ -45,9 +68,9 @@ int main(){
     pre_process();
 
     board[5][2] = 1;
-    board[15][3] = 1;
+    board[5][3] = 1;
     board[5][4] = 1;
-    board[5][3];
+    board[5][5] = 1;
 
     board[11][2] = 0;
     board[11][3] = 0;
@@ -271,3 +294,4 @@ int16_t random_simulation(int8_t currentGame_State, int16_t number_of_simulation
     else return -2;
 */
 }
+
