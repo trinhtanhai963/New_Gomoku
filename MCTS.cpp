@@ -1,4 +1,3 @@
-#include <iostream>
 #include <vector>
 #include <random>
 #include <chrono>
@@ -9,6 +8,18 @@
 // player:   0
 // bot:      1
 // empty:    2
+
+#pragma region MCTS_area
+struct Node{
+    int parent_idx = -1;
+    int first_child_idx = -1;
+    int winCount = 0;
+    int visitCount = 0;
+
+    Node(int _parenti, int _fci): parent_idx(_parenti), first_child_idx(_fci) {}
+};
+
+#pragma endregion
 
 #pragma region declare_area
 std::mt19937 rng(std::chrono::steady_clock::now().time_since_epoch().count());
@@ -21,6 +32,7 @@ int8_t moveCount = 0;
 int8_t isEndGame(int8_t lastmove_x, int8_t lastmove_y);
 void pre_process();
 void print_board();
+void botplay();
 int32_t rnd(int32_t l, int32_t r);
 bool isWin(int row, int col);
 bool notempty(int row, int col);
@@ -50,10 +62,11 @@ int main(){
         int x = 0, y = 0;
         printf("Nhập x y: ");
         scanf("%d %d", &x, &y);
-        printf("\f");
+        printf("");
 
         if(board[x][y] != 2) continue;
-        board[x][y] = abs(first_play - moveCount%2);
+        int8_t whoturn = abs(first_play - moveCount%2);
+        //Chưa viết xong điều phối bot
         moveCount++;
         state = isEndGame(x, y);
         print_board();
@@ -61,6 +74,7 @@ int main(){
     
     return 0;
 }
+
 
 int32_t rnd(int32_t l, int32_t r){
     return std::uniform_int_distribution<int32_t>(l, r)(rng);
@@ -187,4 +201,8 @@ void print_board() {
         }
         printf("\n");
     }
+}
+
+void botplay(){
+
 }
