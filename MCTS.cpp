@@ -1,6 +1,8 @@
 #include <vector>
 #include <random>
 #include <chrono>
+#include <algorithm>
+#include <vector>
 #define BOARD_SIZE 15
 
 // draw:    -2
@@ -32,15 +34,32 @@ int8_t moveCount = 0;
 int8_t isEndGame(int8_t lastmove_x, int8_t lastmove_y);
 void pre_process();
 void print_board();
-void botplay();
-int32_t rnd(int32_t l, int32_t r);
+void play();
+std::pair<int8_t, int8_t> randomplay();
+int8_t rnd(int8_t l, int8_t r); //May change to use XORShift.
 bool isWin(int row, int col);
-bool notempty(int row, int col);
+int16_t random_simulation(int8_t currentGame_State, int16_t number_of_simulation);
 #pragma endregion
 
 int main(){
     pre_process();
 
+    board[5][2] = 1;
+    board[15][3] = 1;
+    board[5][4] = 1;
+    board[5][3];
+
+    board[11][2] = 0;
+    board[11][3] = 0;
+    board[11][4] = 0;
+
+
+    printf("%d", random_simulation(-1, 1000));
+    
+    return 0;
+}
+
+void play(){
     int8_t choose = 1;
     printf("1: Dấu X\n2: Dấu O\nLựa chọn của bạn: ");
     scanf("%d", &choose);
@@ -59,24 +78,27 @@ int main(){
     
     int8_t state = -1;
     while(state == -1){
-        int x = 0, y = 0;
-        printf("Nhập x y: ");
-        scanf("%d %d", &x, &y);
-        printf("");
-
-        if(board[x][y] != 2) continue;
         int8_t whoturn = abs(first_play - moveCount%2);
-        //Chưa viết xong điều phối bot
+        int8_t x = 0, y = 0;
+        if(whoturn == 0){
+            printf("Lượt của bạn: \n");
+            scanf("%d %d", &x, &y);
+            board[x][y] = 0;
+        }
+        else{
+            printf("Lượt của Bot: \n");
+            std::pair<int, int> move = randomplay();
+            x = move.first;
+            y = move.second;
+            board[x][y] = 1;
+        }
         moveCount++;
         state = isEndGame(x, y);
         print_board();
     }
-    
-    return 0;
 }
 
-
-int32_t rnd(int32_t l, int32_t r){
+int8_t rnd(int8_t l, int8_t r){
     return std::uniform_int_distribution<int32_t>(l, r)(rng);
 }
 
@@ -151,10 +173,11 @@ bool isWin(int row, int col){
 }
 
 int8_t isEndGame(int8_t lastmove_x, int8_t lastmove_y){
+    if(isWin(lastmove_x, lastmove_y)) return board[lastmove_x][lastmove_y];
+
     //if board is full
     if(moveCount >= 225) return -2;
-
-    if(isWin(lastmove_x, lastmove_y)) return board[lastmove_x][lastmove_y];
+    
     return -1;
 }
 
@@ -203,6 +226,48 @@ void print_board() {
     }
 }
 
-void botplay(){
+std::pair<int8_t,int8_t> randomplay(){
+    int x = rnd(1, BOARD_SIZE);
+    int y = rnd(1, BOARD_SIZE);
+    while(board[x][y] != 2){
+        x = rnd(1, BOARD_SIZE);
+        y = rnd(1, BOARD_SIZE);
+    }
+    return std::make_pair(x, y);
+}
 
+int16_t random_simulation(int8_t currentGame_State, int16_t number_of_simulation){
+    int current_move_count = moveCount;
+    int16_t winCount = 0;
+    std::pair<int8_t, int8_t> listMove[BOARD_SIZE * BOARD_SIZE + 2];
+
+    for(int simCount = 1; simCount <= number_of_simulation; simCount++){
+        int16_t listSize = 0; 
+        int8_t state = currentGame_State;
+        //moveCount++;
+
+        while(state == -1){
+            int8_t whoturn = abs(first_play - moveCount%2);
+            std::pair<int8_t, int8_t> temp = randomplay();
+            int x = temp.first, y = temp.second;
+
+            board[x][y] = whoturn;
+            listMove[listSize] = temp;
+            listSize++;
+            moveCount++;
+            state = isEndGame(x, y);
+        }
+
+        if(state == 1) winCount++;
+        for(int idx = 0; idx < listSize; idx++) board[listMove[idx].first][listMove[idx].second] = 2;
+
+        moveCount = current_move_count;
+    }
+
+    return winCount;
+/*
+    if(winCount > number_of_simulation/2) return 1;
+    else if(winCount < number_of_simulation) return 0;
+    else return -2;
+*/
 }
