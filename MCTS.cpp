@@ -12,25 +12,36 @@
 // empty:    2
 
 #pragma region struct_area
-class MoveList{
+class GameState{
 public: //Cần bổ sung PossibleMove
-    int16_t moves[BOARD_SIZE * BOARD_SIZE + 2];
-    int16_t idx[BOARD_SIZE * BOARD_SIZE + 2];
-    int16_t sz = 0;
+    uint8_t GameBoard[BOARD_SIZE + 1][BOARD_SIZE + 1];
+    uint8_t moves[BOARD_SIZE * BOARD_SIZE + 2];
+    uint8_t idx[BOARD_SIZE * BOARD_SIZE + 2];
+    uint8_t sz = 1;
 
-    int16_t hashBoard(int16_t x, int16_t y){
+    uint8_t hashBoard(uint8_t x, uint8_t y){
         return (x-1)*BOARD_SIZE+y;
     }
 
-    void insert(int16_t x, int16_t y){
-
+    void remove(uint8_t squareid){
+        std::swap(moves[idx[squareid]], moves[sz]);
+        idx[moves[idx[squareid]]] = idx[squareid];
+        idx[squareid] = sz;
+        sz--;
     }
 
-    MoveList(){
-        for(int i = 1; i <= BOARD_SIZE; i++){
-            for(int j = 1; j <= BOARD_SIZE; j++) if(board[i][j] != 2){
-                
-            }
+    void add(uint8_t squareid){
+        std::swap(moves[++sz], moves[idx[squareid]]);
+        idx[moves[idx[squareid]]] = idx[squareid];
+        idx[squareid] = sz;
+    }
+
+    inline GameState(){
+        for(int i = 1; i <= BOARD_SIZE; i++) std::fill_n(GameBoard[i], BOARD_SIZE + 1, 2);
+        moves[1] = 97; idx[97] = 1;
+        for(uint8_t k = 2; k <= BOARD_SIZE * BOARD_SIZE; k++){
+            moves[k] = k;
+            idx[k] = k;
         }
     }
 };
