@@ -10,7 +10,7 @@
 
 class GameState
 {
-public: // Chuyển hóa thành mãng 1 chiều rồi dùng hash.
+public: // Chuyển thành 4 int64;
     uint8_t GameBoard[BOARD_SIZE * BOARD_SIZE + 2];
     uint8_t moves[BOARD_SIZE * BOARD_SIZE + 2];
     uint8_t idx[BOARD_SIZE * BOARD_SIZE + 2];

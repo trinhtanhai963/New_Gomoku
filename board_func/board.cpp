@@ -7,16 +7,11 @@ char bot_char = 'O';
 int8_t first_play = 0;
 uint8_t moveCount = 0;
 
-// draw:    -2 (2*n+1)*(2*n+1)
+// draw:    -2
 // not win: -1
 // player:   0
 // bot:      1
 // empty:    2
-
-uint8_t GameBoard[BOARD_SIZE * BOARD_SIZE + 2];
-uint8_t moves[BOARD_SIZE * BOARD_SIZE + 2];
-uint8_t idx[BOARD_SIZE * BOARD_SIZE + 2];
-uint8_t sz = 1;
 
 uint8_t hashBoard(uint8_t x, uint8_t y)
 {
