@@ -156,37 +156,53 @@ void play(GameState *GS)
         moveCount++;
         state = isEndGame(GS, x, y);
         print_board(GS);
+        if (state == 0)
+        {
+            printf("Player Win!");
+        }
+        else if (state == 1)
+        {
+            printf("Bot Win!");
+        }
+        else if (state == 2)
+        {
+            printf("DRAW!");
+        }
     }
 }
 
-inline __m256i shiftDbit(__m256i bitboard, uint8_t d)
+template <uint8_t d>
+inline __m256i shiftDbit(__m256i bitboard)
 {
+    __m256i los = _mm256_srli_epi64(bitboard, d);
+    __m256i zero = _mm256_setzero_si256();
+    __m256i sorted = _mm256_permute4x64_epi64(bitboard, _MM_SHUFFLE(0, 3, 2, 1));
+    __m256i midd = _mm256_blend_epi32(sorted, zero, 0xC0);
+    __m256i his = _mm256_slli_epi64(midd, (64 - d));
+    return _mm256_or_si256(los, his);
 }
 
-bool checkCase(GameState *GS, uint8_t d)
+template <uint8_t d>
+inline __m256i checkLine(__m256i bitboard)
 {
-    __m256i base = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(GS->GameBoard.board[0]));
+    __m256i res = _mm256_and_si256(bitboard, shiftDbit<d>(bitboard));
+    res = _mm256_and_si256(res, shiftDbit<(d << 1)>(res));
+    return _mm256_and_si256(res, shiftDbit<d>(res));
+}
+
+template <uint8_t d>
+bool checkCase(GameState *GS)
+{
+    __m256i b0 = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(GS->GameBoard.board[0]));
+    __m256i b1 = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(GS->GameBoard.board[1]));
+
+    __m256i res = _mm256_or_si256(checkLine<d>(b0), checkLine<d>(b1));
+    return !_mm256_testz_si256(res, res);
 }
 
 bool isWin(GameState *GS, int row, int col)
 {
-    if (checkCase(GS->GameBoard, 1))
-    {
-        return true;
-    }
-    else if (checkCase(GS->GameBoard, 15))
-    {
-        return true;
-    }
-    else if (checkCase(GS->GameBoard, 16))
-    {
-        return true;
-    }
-    else if (checkCase(GS->GameBoard, 15))
-    {
-        return true;
-    }
-    return false;
+    return (checkCase<1>(GS) || checkCase<15>(GS) || checkCase<16>(GS) || checkCase<17>(GS));
 }
 
 int8_t isEndGame(GameState *GS, int8_t lastmove_x, int8_t lastmove_y)
