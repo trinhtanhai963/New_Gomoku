@@ -1,3 +1,0 @@
-/mnt/data/Coding/Gomoku/build/CMakeFiles/gomoku.dir
-/mnt/data/Coding/Gomoku/build/CMakeFiles/edit_cache.dir
-/mnt/data/Coding/Gomoku/build/CMakeFiles/rebuild_cache.dir
