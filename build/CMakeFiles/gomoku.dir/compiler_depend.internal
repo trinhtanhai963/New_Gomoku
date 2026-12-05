@@ -3,6 +3,7 @@
 
 CMakeFiles/gomoku.dir/MCTS_func/MCTS.cpp.o
  /mnt/data/Coding/Gomoku/MCTS_func/MCTS.cpp
+ /mnt/data/Coding/Gomoku/MCTS_func/MCTS.h
  /usr/include/features-time64.h
  /usr/include/features.h
  /usr/include/stdc-predef.h

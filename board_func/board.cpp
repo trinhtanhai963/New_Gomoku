@@ -1,10 +1,13 @@
 #include "board.h"
+#include <immintrin.h>
+#define BOT 1
+#define PLAYER 0
 
 uint8_t neighbours[BOARD_SIZE * BOARD_SIZE + 2][NUMBER_OF_NEIGHBOURS];
 uint8_t neighboursCount[BOARD_SIZE * BOARD_SIZE + 2];
 char player_char = 'X';
 char bot_char = 'O';
-int8_t first_play = 0;
+uint8_t first_play = 0;
 uint8_t moveCount = 0;
 
 // draw:    -2
@@ -13,44 +16,89 @@ uint8_t moveCount = 0;
 // bot:      1
 // empty:    2
 
-uint8_t hashBoard(uint8_t x, uint8_t y)
+bool checkCase(GameBoardBit &, uint8_t);
+
+uint8_t GameBoardBit::getBoardPos(uint8_t row, uint8_t col)
 {
-    return (x - 1) * BOARD_SIZE + y;
+    return ((row << 4) | col);
 }
 
-void GameState::erase(uint8_t squareid)
+uint8_t GameBoardBit::getBoardWord(uint8_t pos)
 {
-    std::swap(moves[idx[squareid]], moves[sz]);
-    idx[moves[idx[squareid]]] = idx[squareid];
-    idx[squareid] = sz;
+    return (pos >> 6);
+}
+
+uint8_t GameBoardBit::getBitPos(uint8_t pos)
+{
+    return (pos & 63);
+}
+
+bool GameBoardBit::isCellOccupied(uint8_t who, uint8_t word, uint8_t bit)
+{
+    return ((board[who][word] >> bit) & 1ULL);
+}
+
+uint8_t GameBoardBit::makeMove(uint8_t who, uint8_t word, uint8_t bit)
+{
+    if (isCellOccupied(0, word, bit) && isCellOccupied(1, word, bit))
+    {
+        return -1;
+    }
+
+    board[who][word] |= (1ULL << bit);
+    return 1;
+}
+
+uint8_t GameBoardBit::undoMove(uint8_t who, uint8_t word, uint8_t bit)
+{
+    if (isCellOccupied(0, word, bit) && isCellOccupied(1, word, bit))
+    {
+        return -1;
+    }
+
+    board[who][word] |= ~(1ULL << bit);
+    return 1;
+}
+
+void GameState::erase(uint8_t cellID)
+{
+    std::swap(moves[idx[cellID]], moves[sz]);
+    idx[moves[idx[cellID]]] = idx[cellID];
+    idx[cellID] = sz;
     sz--;
 }
 
-void GameState::add(uint8_t squareid)
+void GameState::add(uint8_t cellID)
 {
-    if (idx[squareid] <= sz)
+    if (idx[cellID] <= sz)
         return;
-    std::swap(moves[++sz], moves[idx[squareid]]);
-    idx[moves[idx[squareid]]] = idx[squareid];
-    idx[squareid] = sz;
+    std::swap(moves[++sz], moves[idx[cellID]]);
+    idx[moves[idx[cellID]]] = idx[cellID];
+    idx[cellID] = sz;
 }
 
 void GameState::use(uint8_t x, uint8_t y)
 {
-    uint8_t id = hashBoard(x, y);
-    GameBoard[id] = abs(first_play - moveCount % 2);
+    uint8_t cellID = GameBoard.getBoardPos(x, y);
+    GameBoard.makeMove(whoturn(), GameBoard.getBoardWord(cellID), GameBoard.getBitPos(cellID));
 
-    erase(id);
-    for (int i = 0; i < neighboursCount[id]; i++)
-        add(neighbours[id][i]);
+    erase(cellID);
+    for (int i = 0; i < neighboursCount[cellID]; i++)
+    {
+        add(neighbours[cellID][i]);
+    }
 }
 
 GameState::GameState()
 {
-    std::fill_n(GameBoard, BOARD_SIZE * BOARD_SIZE + 2, 2);
-    moves[1] = (hashBoard(8, 8));
-    idx[moves[1]] = 1;
-    int d = 2;
+    for (int i = 0; i < 4; i++)
+    {
+        GameBoard.board[0][i] = 0;
+        GameBoard.board[1][i] = 0;
+    }
+    moves[0] = GameBoard.getBoardPos(8, 8);
+    idx[moves[0]] = 0;
+    int d = 1;
     for (uint8_t k = 1; k <= BOARD_SIZE * BOARD_SIZE; k++)
     {
         if (k == moves[1])
@@ -59,6 +107,11 @@ GameState::GameState()
         idx[k] = d;
         d++;
     }
+}
+
+uint8_t whoturn()
+{
+    return ((first_play ^ moveCount) & 1);
 }
 
 void play(GameState *GS)
@@ -84,13 +137,13 @@ void play(GameState *GS)
     int8_t state = -1;
     while (state == -1)
     {
-        int8_t whoturn = abs(first_play - moveCount % 2);
         int8_t x = 0, y = 0;
-        if (whoturn == 0)
+        if (whoturn() == 0)
         {
             printf("Lượt của bạn: \n");
             scanf("%hhd %hhd", &x, &y);
-            GS->GameBoard[hashBoard(x, y)] = 0;
+            GS->use(x - 1, y - 1);
+            // GS->GameBoard[hashBoard(x, y)] = 0;
         }
         else
         {
@@ -106,104 +159,40 @@ void play(GameState *GS)
     }
 }
 
+inline __m256i shiftDbit(__m256i bitboard, uint8_t d)
+{
+}
+
+bool checkCase(GameState *GS, uint8_t d)
+{
+    __m256i base = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(GS->GameBoard.board[0]));
+}
+
 bool isWin(GameState *GS, int row, int col)
 {
-    /*
-        2   1   4
-          \ | /
-        3 - O - 3
-          / | \
-        4   1   2
-    */
-    auto &board = GS->GameBoard;
-    if (board[hashBoard(row, col)] == 2)
-        return 0;
-    int r = row, c = col;
-
-    // Vertical line
-    int8_t p1 = 0;
-    r = row - 1;
-    while (r >= 1 && board[hashBoard(r, c)] == board[hashBoard(row, col)])
+    if (checkCase(GS->GameBoard, 1))
     {
-        p1++;
-        r--;
+        return true;
     }
-    r = row + 1;
-    while (r <= BOARD_SIZE && board[hashBoard(r, c)] == board[hashBoard(row, col)])
+    else if (checkCase(GS->GameBoard, 15))
     {
-        p1++;
-        r++;
+        return true;
     }
-    if (p1 + 1 >= 5)
-        return 1;
-
-    // Top left - Bottom right
-    int8_t p2 = 0;
-    r = row - 1;
-    c = col - 1;
-    while (r >= 1 && c >= 1 && board[hashBoard(r, c)] == board[hashBoard(row, col)])
+    else if (checkCase(GS->GameBoard, 16))
     {
-        p2++;
-        r--;
-        c--;
+        return true;
     }
-    r = row + 1;
-    c = col + 1;
-    while (r <= BOARD_SIZE && c <= BOARD_SIZE && board[hashBoard(r, c)] == board[hashBoard(row, col)])
+    else if (checkCase(GS->GameBoard, 15))
     {
-        p2++;
-        r++;
-        c++;
+        return true;
     }
-    if (p2 + 1 >= 5)
-        return 1;
-
-    // Horizontal line
-    int8_t p3 = 0;
-    c = col - 1;
-    r = row;
-    while (c >= 1 && board[hashBoard(r, c)] == board[hashBoard(row, col)])
-    {
-        p3++;
-        c--;
-    }
-    c = col + 1;
-    while (c <= BOARD_SIZE && board[hashBoard(r, c)] == board[hashBoard(row, col)])
-    {
-        p3++;
-        c++;
-    }
-    if (p3 + 1 >= 5)
-        return 1;
-
-    // Top right - Bottom left
-    int8_t p4 = 0;
-    r = row - 1;
-    c = col + 1;
-    while (r >= 1 && c <= BOARD_SIZE && board[hashBoard(r, c)] == board[hashBoard(row, col)])
-    {
-        p4++;
-        r--;
-        c++;
-    }
-    r = row + 1;
-    c = col - 1;
-    while (r <= BOARD_SIZE && c >= 1 && board[hashBoard(r, c)] == board[hashBoard(row, col)])
-    {
-        p4++;
-        r++;
-        c--;
-    }
-    if (p4 + 1 >= 5)
-        return 1;
-
-    return 0;
+    return false;
 }
 
 int8_t isEndGame(GameState *GS, int8_t lastmove_x, int8_t lastmove_y)
 {
     if (isWin(GS, lastmove_x, lastmove_y))
-        return GS->GameBoard[hashBoard(lastmove_x, lastmove_y)];
+        return whoturn();
 
     // if board is full
     if (moveCount >= 225)
@@ -212,19 +201,19 @@ int8_t isEndGame(GameState *GS, int8_t lastmove_x, int8_t lastmove_y)
     return -1;
 }
 
-void pre_process()
+void pre_process(GameState &GS)
 {
-    for (uint8_t x = 1; x <= BOARD_SIZE; x++)
-        for (int y = 1; y <= BOARD_SIZE; y++)
+    for (uint8_t x = 0; x < BOARD_SIZE; x++)
+        for (uint8_t y = 0; y < BOARD_SIZE; y++)
         {
-            uint8_t id = (x - 1) * BOARD_SIZE + y;
+            uint8_t id = GS.GameBoard.getBoardPos(x, y);
             int index = 0;
 
-            for (uint8_t nx = std::max(1, x - NEIGH_RANGE); nx <= std::min(BOARD_SIZE, x + NEIGH_RANGE); nx++)
+            for (uint8_t nx = std::max(0, x - NEIGH_RANGE); nx < std::min(BOARD_SIZE, x + NEIGH_RANGE); nx++)
             {
-                for (uint8_t ny = std::max(1, y - NEIGH_RANGE); ny <= std::min(BOARD_SIZE, y + NEIGH_RANGE); ny++)
+                for (uint8_t ny = std::max(0, y - NEIGH_RANGE); ny < std::min(BOARD_SIZE, y + NEIGH_RANGE); ny++)
                 {
-                    uint8_t idn = (nx - 1) * BOARD_SIZE + ny;
+                    uint8_t idn = GS.GameBoard.getBoardPos(nx, ny);
                     if (idn == id)
                         continue;
                     neighbours[id][index++] = idn;
@@ -238,7 +227,7 @@ void pre_process()
 void print_board(GameState *GS)
 {
     // 1. In chỉ số cột (1 -> 15) ở hàng trên cùng
-    printf("\n    ");
+    printf("\n   ");
     for (int j = 1; j <= BOARD_SIZE; j++)
     {
         printf("%2d  ", j);
@@ -254,23 +243,27 @@ void print_board(GameState *GS)
     printf("\n");
 
     // 3. In từng hàng của bàn cờ
-    for (int i = 1; i <= BOARD_SIZE; i++)
+    for (int i = 0; i < BOARD_SIZE; i++)
     {
-        printf("%2d|", i); // In chỉ số hàng bên trái (1 -> 15)
+        printf("%2d|", i + 1); // In chỉ số hàng bên trái (1 -> 15)
 
-        for (int j = 1; j <= BOARD_SIZE; j++)
+        for (int j = 0; j < BOARD_SIZE; j++)
         {
-            if (GS->GameBoard[hashBoard(i, j)] == 2)
-            {
-                printf("   |"); // Ô trống
-            }
-            else if (GS->GameBoard[hashBoard(i, j)] == 1)
+            uint8_t pos = GS->GameBoard.getBoardPos(i, j);
+            uint8_t word = GS->GameBoard.getBoardWord(pos);
+            uint8_t bit = GS->GameBoard.getBitPos(pos);
+
+            if (GS->GameBoard.isCellOccupied(BOT, word, bit))
             {
                 printf(" %c |", bot_char); // Ô của Bot
             }
-            else
+            else if (GS->GameBoard.isCellOccupied(PLAYER, word, bit))
             {
                 printf(" %c |", player_char); // Ô của Ngưòi chơi (ví dụ board[hashBoard(i, j)] == -1 hoặc giá trị khác)
+            }
+            else
+            {
+                printf("   |"); // Ô trống
             }
         }
         printf("\n");

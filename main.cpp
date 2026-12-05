@@ -5,6 +5,6 @@ int main()
 {
     GameState GS = GameState();
 
-    pre_process();
+    pre_process(GS);
     play(&GS);
 }
